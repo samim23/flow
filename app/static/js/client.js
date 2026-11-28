@@ -1731,6 +1731,19 @@ function wireNewsletterForm(container) {
 	const showStatus = (message, isError) => {
 		statusEl.textContent = message;
 		statusEl.classList.toggle('is-error', isError);
+		statusEl.classList.remove('is-success');
+		statusEl.hidden = false;
+	};
+
+	const showSuccess = (email) => {
+		form.hidden = true;
+		const pitch = container.querySelector('.newsletter-pitch');
+		if (pitch) pitch.hidden = true;
+		const title = document.createElement('strong');
+		title.textContent = 'Almost done!';
+		statusEl.replaceChildren(title, `We sent a confirmation link to ${email}. Click it to finish subscribing.`);
+		statusEl.classList.remove('is-error');
+		statusEl.classList.add('is-success');
 		statusEl.hidden = false;
 	};
 
@@ -1763,8 +1776,7 @@ function wireNewsletterForm(container) {
 		window[callbackName] = (response) => {
 			cleanup();
 			if (response && response.result === 'success') {
-				form.hidden = true;
-				showStatus('Almost done: check your inbox to confirm.', false);
+				showSuccess(email);
 				return;
 			}
 			// Mailchimp messages may contain HTML and an "0 - " style prefix

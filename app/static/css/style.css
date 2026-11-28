@@ -4240,6 +4240,28 @@ flow-embed {
   color: #b42318;
 }
 
+/* display:flex on the form would otherwise override the hidden attribute */
+.newsletter-form[hidden],
+.newsletter-pitch[hidden] {
+  display: none;
+}
+
+.newsletter-status.is-success {
+  margin-top: 0.25rem;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid #2fbc5c;
+  border-radius: 4px;
+  background-color: #eefaf1;
+  font-size: 14px;
+  color: #131313;
+}
+
+.newsletter-status.is-success strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: #166534;
+}
+
 /* End of post: full column width, field and button side by side */
 /* Top of the grey end-of-post zone: same full-bleed band as .content-discovery,
    content aligned to its 780px column */
