@@ -1,6 +1,8 @@
 # /app/utils.py
 
 import re
+import hashlib
+from pathlib import Path
 import bleach
 from typing import List, TypeVar, Generic
 from math import ceil
@@ -129,6 +131,24 @@ def extract_all_images(html: str, site_url: str = "") -> list:
             images.append(img_url)
     
     return images
+
+
+_asset_versions: dict = {}
+
+
+def asset_version(static_dir, rel_path: str) -> str:
+    """Short content hash of a static file, for cache-busting ?v= query strings."""
+    path = Path(static_dir) / rel_path
+    try:
+        mtime = path.stat().st_mtime_ns
+    except OSError:
+        return ""
+    cached = _asset_versions.get(path)
+    if cached and cached[0] == mtime:
+        return cached[1]
+    digest = hashlib.md5(path.read_bytes()).hexdigest()[:8]
+    _asset_versions[path] = (mtime, digest)
+    return digest
 
 
 def get_content_stats(html: str) -> dict:

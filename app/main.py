@@ -97,10 +97,11 @@ templates.env.loader = ChoiceLoader([
 ])
 
 # Add custom Jinja filters for SEO and image handling
-from app.utils import extract_all_images, get_content_stats
+from app.utils import extract_all_images, get_content_stats, asset_version
 
 templates.env.filters['extract_images'] = lambda html: extract_all_images(html, settings.site_url)
 templates.env.filters['content_stats'] = get_content_stats
+templates.env.globals['asset_version'] = lambda rel_path: asset_version(settings.static_dir, rel_path)
 
 # Make core components available to routes
 app.state.content_manager = content_manager

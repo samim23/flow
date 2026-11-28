@@ -4074,46 +4074,10 @@ flow-embed {
  
 }
 
-/* Welcome section */
-.sidebar-welcome {
-  margin-bottom: 1rem;
-}
-
-.sidebar-welcome .welcome-message {
-  font-size: 14px;
-  color: #333;
-  margin-bottom: 0.5rem;
-}
-
-.sidebar-welcome .welcome-text {
-  font-weight: 900;
-  text-transform: uppercase;
-}
-
-.sidebar-welcome .welcome-new-posts {
-  color: #666;
-  display: block;
-  font-size: 13px;
-  margin-top: 0.25rem;
-}
-
-.sidebar-welcome .welcome-cta {
-  font-size: 13px;
-}
-
-.sidebar-welcome .welcome-cta a {
-  color: #2fbc5c;
-  text-decoration: none;
-}
-
-.sidebar-welcome .welcome-cta a:hover {
-  text-decoration: underline;
-}
-
 /* Popular section */
 .sidebar-popular h4 {
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #2fbc5c;
@@ -4131,14 +4095,16 @@ flow-embed {
   list-style: none;
   margin: 0;
   padding: 0;
+  counter-reset: popular-rank;
 }
 
 .sidebar-popular li {
-  padding: 0.4rem 0;
-  padding-left: 0.95rem;
-  padding-bottom: 0.95rem;
-  position: relative;
-  line-height: 1.4!important;
+  counter-increment: popular-rank;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eee;
+  line-height: 1.35 !important;
   font-size: 14px;
   font-weight: 600;
 }
@@ -4152,18 +4118,13 @@ flow-embed {
 }
 
 .sidebar-popular li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  color: #ccc;
-  display: block;
-  width: 4px;
-  height: 4px;
-  background-color: rgb(0, 0, 0);
-  border-radius: 50%;
-  position: absolute;
-  top: 0.9em;
-  left: 0;
+  content: counter(popular-rank, decimal-leading-zero);
+  flex: 0 0 1.6rem;
+  font-family: "FeatureFlatHeadline", "Georgia", "Times New Roman", "Times", serif;
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: #2fbc5c;
 }
 
 .sidebar-popular li:last-child {
@@ -4179,25 +4140,6 @@ flow-embed {
   color: #2fbc5c;
 }
 
-/* Tags under each popular post */
-.sidebar-tags {
-  display: block;
-  margin-top: 0.3rem;
-  font-size: 12px;
-  line-height: 1.4;
-  text-transform: uppercase;
-}
-
-.sidebar-tags a {
-  color: #727272;
-  text-decoration: none;
-  font-weight: 100;
-}
-
-.sidebar-tags a:hover {
-  color: #2fbc5c;
-}
-
 .sidebar-popular .loading-placeholder {
   color: #999;
   font-style: italic;
@@ -4207,123 +4149,415 @@ flow-embed {
   content: none;
 }
 
-/* Got a Tip section */
-.sidebar-tip {
+/* Newsletter signup */
+.sidebar-newsletter {
   margin-top: 1.25rem;
   padding-top: 1rem;
   border-top: 1px solid #c2c2c2;
 }
 
-.sidebar-tip h4 {
+.newsletter-label {
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #2fbc5c;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.5rem;
 }
 
-.tip-form {
+.newsletter-pitch {
+  margin: 0 0 0.75rem;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #555;
+}
+
+.newsletter-form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
-#tip-textarea {
+.newsletter-email {
   width: 100%;
-  padding: 0.75rem;
+  box-sizing: border-box;
+  padding: 0.5rem 0.65rem;
   border: 1px solid #c2c2c2;
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 14px;
   font-family: inherit;
-  resize: vertical;
-  min-height: 70px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   background: #fafafa;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-#tip-textarea:focus {
+.newsletter-email:focus {
   outline: none;
   border-color: #2fbc5c;
   box-shadow: 0 0 0 3px rgba(47, 188, 92, 0.1);
   background: #fff;
 }
 
-#tip-textarea::placeholder {
+.newsletter-email::placeholder {
   color: #999;
 }
 
-.tip-submit-btn {
-  align-self: flex-end;
-  padding: 0.5rem 1rem;
+.newsletter-honeypot {
+  position: absolute;
+  left: -5000px;
+}
+
+.newsletter-submit {
+  width: 100%;
+  padding: 0.55rem 0.8rem;
   background: #2fbc5c;
   color: white;
   border: none;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
-  transition: all 0.15s ease;
-  opacity: 0;
-  transform: translateY(-5px);
-  animation: tipBtnAppear 0.2s ease forwards;
+  transition: background 0.15s ease;
 }
 
-@keyframes tipBtnAppear {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.tip-submit-btn:hover {
+.newsletter-submit:hover {
   background: #28a54f;
-  transform: translateY(-1px);
 }
 
-.tip-submit-btn:active {
-  transform: translateY(0);
+.newsletter-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
-.tip-thanks {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 1rem;
-  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-  border-radius: 8px;
-  border: 1px solid #bbf7d0;
-  animation: tipThanksAppear 0.3s ease;
-}
-
-@keyframes tipThanksAppear {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.tip-thanks-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  background: #2fbc5c;
-  color: white;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: bold;
-}
-
-.tip-thanks-text {
-  font-size: 14px;
+.newsletter-status {
+  margin: 0.5rem 0 0;
+  font-size: 13px;
+  line-height: 1.4;
   color: #166534;
-  font-weight: 500;
+}
+
+.newsletter-status.is-error {
+  color: #b42318;
+}
+
+/* End of post: full column width, field and button side by side */
+/* Top of the grey end-of-post zone: same full-bleed band as .content-discovery,
+   content aligned to its 780px column */
+.post-newsletter {
+  margin: 4rem calc(-50vw + 50%) 0;
+  width: 100vw;
+  padding: 2.5rem max(10px, calc(50vw - 390px)) 0.5rem;
+  background-color: #f8f8f8;
+}
+
+.post-newsletter + .content-discovery {
+  margin-top: 0;
+}
+
+.post-newsletter .newsletter-email {
+  background-color: #fff;
+}
+
+.post-newsletter .newsletter-pitch {
+  margin-bottom: 1rem;
+  font-size: 17px;
+  font-weight: 600;
+  color: #131313;
+}
+
+.post-newsletter .newsletter-form {
+  flex-direction: row;
+  max-width: 460px;
+}
+
+.post-newsletter .newsletter-email {
+  flex: 1;
+  min-width: 0;
+}
+
+.post-newsletter .newsletter-submit {
+  width: auto;
+  padding: 0.55rem 1.25rem;
+}
+
+@media (max-width: 480px) {
+  .post-newsletter .newsletter-form {
+    flex-direction: column;
+  }
+
+  .post-newsletter .newsletter-submit {
+    width: 100%;
+  }
+}
+
+/* One-line tip link at the bottom of the sidebar */
+.sidebar-tip-line {
+  margin: 1rem 0 0;
+  font-size: 12px;
+  color: #727272;
+}
+
+.sidebar-tip-line a {
+  color: #727272;
+}
+
+.sidebar-tip-line a:hover {
+  color: #2fbc5c;
+}
+
+/* Featured / Popular tabs - styled like the section headings they replace */
+.sidebar-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 1rem 0 0.75rem;
+  padding: 1rem 0 0.75rem;
+  border-top: 1px solid #c2c2c2;
+  border-bottom: 1px solid #c2c2c2;
+}
+
+.sidebar-tab {
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 300;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #999;
+  cursor: pointer;
+}
+
+.sidebar-tab:hover {
+  color: #333;
+}
+
+.sidebar-tab.active {
+  color: #2fbc5c;
+  font-weight: 600;
+}
+
+.sidebar-lists.has-tabs .sidebar-popular h4 {
+  display: none;
+}
+
+/* Random post: a button that navigates, so styled apart from the tabs */
+.sidebar-tabs a.sidebar-random {
+  margin-left: auto;
+  display: inline-flex;
+  color: #999;
+}
+
+.sidebar-tabs a.sidebar-random:hover {
+  color: #2fbc5c;
+}
+
+.sidebar-tabs a.sidebar-random:hover svg {
+  transform: rotate(90deg);
+}
+
+.sidebar-random svg {
+  transition: transform 0.2s ease;
+}
+
+/* Top of the sidebar box: no divider line above the first heading */
+#sidebar > .sidebar-lists:first-child .sidebar-tabs,
+#sidebar > .sidebar-lists:first-child > .sidebar-popular:first-child h4 {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+/* Featured list: two-column cover grid */
+.sidebar-featured ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 0.6rem;
+}
+
+.featured-item a {
+  display: block;
+  color: #333;
+  text-decoration: none;
+}
+
+.featured-item a:hover .featured-title {
+  color: #2fbc5c;
+}
+
+.featured-thumb {
+  display: block;
+  aspect-ratio: 1;
+  margin-bottom: 0.4rem;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #f1f1f1;
+}
+
+
+.featured-thumb img,
+.featured-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.featured-placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #d5f2de 0%, #f6d9e5 100%);
+}
+
+.featured-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sidebar-featured a.sidebar-featured-all {
+  display: inline-block;
+  margin-top: 1rem;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #727272;
+  text-decoration: none;
+}
+
+.sidebar-featured a.sidebar-featured-all:hover {
+  color: #2fbc5c;
+}
+
+/* Featured strip above the feed - small screens only */
+.featured-strip {
+  margin: 1.5rem 0 0.25rem;
+}
+
+.featured-strip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.6rem;
+}
+
+.featured-strip-header h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #2fbc5c;
+}
+
+.featured-strip-header a {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #727272;
+  text-decoration: none;
+}
+
+.featured-strip-track {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 0.25rem;
+}
+
+.featured-strip-track::-webkit-scrollbar {
+  display: none;
+}
+
+.featured-strip-track .featured-card {
+  flex: 0 0 150px;
+  scroll-snap-align: start;
+  color: #333;
+  text-decoration: none;
+}
+
+.featured-strip-track .featured-card:hover {
+  color: #2fbc5c;
+}
+
+.featured-card-image {
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #222;
+  margin-bottom: 0.4rem;
+}
+
+.featured-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (min-width: 1420px) {
+  .featured-strip {
+    display: none;
+  }
+}
+
+/* Small screens: the strip shows Featured, so the inline sidebar keeps only Popular */
+@media (max-width: 1419px) {
+  #sidebar .sidebar-tabs,
+  #sidebar .sidebar-featured {
+    display: none;
+  }
+
+  #sidebar .sidebar-popular[hidden] {
+    display: block;
+  }
+
+  .sidebar-lists.has-tabs .sidebar-popular h4 {
+    display: block;
+  }
+
+  /* In the inline block after the 5th post, the newsletter leads.
+     Same full-bleed grey band as the end-of-post zone, content on the feed column. */
+  #sidebar.sidebar-inline-mobile {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100vw;
+    margin: 2rem calc(-50vw + 50%);
+    padding: 2rem max(1rem, calc(50vw - 390px)) 1.75rem;
+    border: none;
+    border-radius: 0;
+    background-color: #f8f8f8;
+  }
+
+  #sidebar.sidebar-inline-mobile .newsletter-email {
+    background-color: #fff;
+  }
+
+  #sidebar.sidebar-inline-mobile .sidebar-newsletter {
+    order: -1;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
 /* Tablet/narrow desktop: Hide sidebar (no room in margins) */
@@ -4350,9 +4584,6 @@ flow-embed {
     padding: 1.25rem;
   }
   
-  .sidebar-welcome {
-    margin-bottom: 0;
-  }
   .sidebar-popular li {
     font-size: 14px;
   }

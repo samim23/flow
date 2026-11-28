@@ -3,49 +3,51 @@
 {# Homepage Sidebar - shown on desktop in margin, on mobile as hero #}
 {% block sidebar %}
 <aside id="sidebar">
-  {# Welcome section - populated by client-side JS based on localStorage #}
-  <div class="sidebar-welcome" id="sidebar-welcome" style="display: none;">
-    <div class="welcome-message">
-      <span class="welcome-text">Welcome back!</span>
-      <span class="welcome-new-posts"></span>
-    </div>
+  {# Featured + Popular - tabs are dropped by JS if one of them ends up empty #}
+  <div class="sidebar-lists{% if featured_posts %} has-tabs{% endif %}" id="sidebar-lists">
+  {% if featured_posts %}
+  <div class="sidebar-tabs" role="tablist">
+    <button type="button" class="sidebar-tab active" role="tab" aria-selected="true" data-pane="sidebar-featured">Featured</button>
+    <button type="button" class="sidebar-tab" role="tab" aria-selected="false" data-pane="sidebar-popular">Popular</button>
+    <a href="#" id="random-post-btn" class="sidebar-random" title="Random post" aria-label="Random post">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="16" cy="8" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="8" cy="16" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="16" cy="16" r="1.5" fill="currentColor" stroke="none"/>
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+      </svg>
+    </a>
   </div>
+  <div class="sidebar-featured sidebar-pane" id="sidebar-featured" role="tabpanel">
+    <ul id="featured-list"></ul>
+    <a class="sidebar-featured-all" href="{{ request.url_for('tag', tag='Featured') }}">All featured →</a>
+  </div>
+  {% endif %}
 
   {# Popular section - JS renders shuffled selection from pool #}
   {% if popular_posts %}
-  <div class="sidebar-popular" id="sidebar-popular">
+  <div class="sidebar-popular sidebar-pane" id="sidebar-popular" role="tabpanel"{% if featured_posts %} hidden{% endif %}>
     <h4>Popular</h4>
     <ul id="popular-list"></ul>
     <script type="application/json" id="popular-posts-data">{{ popular_posts | tojson }}</script>
   </div>
   {% else %}
   {# Dev/preview mode: async load from API #}
-  <div class="sidebar-popular" id="sidebar-popular">
+  <div class="sidebar-popular sidebar-pane" id="sidebar-popular" role="tabpanel"{% if featured_posts %} hidden{% endif %}>
     <h4>Popular</h4>
     <ul id="popular-list-dynamic">
       <li class="loading-placeholder">Loading...</li>
     </ul>
   </div>
   {% endif %}
-
-  {# Got a tip? section #}
-  <div class="sidebar-tip" id="sidebar-tip">
-    <h4>Got a tip?</h4>
-    <div class="tip-form" id="tip-form">
-      <textarea 
-        id="tip-textarea" 
-        placeholder="Share a link, idea, or feedback..."
-        rows="3"
-      ></textarea>
-      <button type="button" id="tip-submit" class="tip-submit-btn" style="display: none;">
-        Send Tip →
-      </button>
-    </div>
-    <div class="tip-thanks" id="tip-thanks" style="display: none;">
-      <span class="tip-thanks-icon">✓</span>
-      <span class="tip-thanks-text">Thanks for your tip!</span>
-    </div>
   </div>
+
+  {# Newsletter signup - filled in by client.js (same box as at the end of posts) #}
+  <div class="sidebar-newsletter" data-newsletter></div>
+
+  <p class="sidebar-tip-line">Got a tip? <a href="#" id="tip-link">Email me</a></p>
 </aside>
 {% endblock sidebar %}
 
@@ -123,7 +125,19 @@
 	</div>
 </div>
 
-{% endif %} {% with pages=pages, showBanner=True, showFeed=False %} {% include
+{% endif %}
+{# Featured strip - small screens only, where the sidebar column doesn't fit #}
+{% if featured_posts %}
+<section class="featured-strip" id="featured-strip" aria-label="Featured posts">
+	<div class="featured-strip-header">
+		<h4>Featured</h4>
+		<a href="{{ request.url_for('tag', tag='Featured') }}">All →</a>
+	</div>
+	<div class="featured-strip-track" id="featured-strip-track"></div>
+</section>
+<script type="application/json" id="featured-posts-data">{{ featured_posts | tojson }}</script>
+{% endif %}
+{% with pages=pages, showBanner=True, showFeed=False %} {% include
 "_list.html" %} {% endwith %}
 <p id="loading">
 	<img

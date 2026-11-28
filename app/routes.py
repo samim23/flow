@@ -153,11 +153,14 @@ async def index(request: Request):
     paginator = Paginator(pages, settings.site_scroll_amount)
     total_pages = paginator.total_pages - 1
     
+    from app.sidebar_config import get_featured_posts
+    
     context = {
         "pageTitle": settings.site_name,
         "pages": paginator.get_page(total_pages),  # Get last page to show newest content
         "current_number": total_pages,  # Start from highest page number
-        "total_num": total_pages
+        "total_num": total_pages,
+        "featured_posts": get_featured_posts(content_manager)
     }
     
     return request.app.state.templates.TemplateResponse(

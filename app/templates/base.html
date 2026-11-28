@@ -65,12 +65,22 @@
   {%- else -%}
   <meta property="og:url" content="{{app.site_url}}/" />
   {%- endif -%}
-  {%- if page and page.meta and page.meta.image -%}
-  <meta property="og:image" content="{{page.meta.image}}" />
-  {%- else -%}
+  {%- set share_image = none -%}
+  {%- if page and page.meta -%}
+    {%- if page.meta.image -%}
+      {%- set share_image = page.meta.image if page.meta.image.startswith('http') else app.site_url.rstrip('/') ~ '/' ~ page.meta.image.lstrip('/') -%}
+    {%- else -%}
+      {%- set post_images = page.html|default('', true)|extract_images -%}
+      {%- if post_images -%}{%- set share_image = post_images[0] -%}{%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+  {%- if share_image %}
+  <meta property="og:image" content="{{share_image}}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  {%- else %}
   <meta property="og:image" content="{{app.author_image}}" />
-  {% endif %}
   <meta name="twitter:card" content="summary" />
+  {%- endif %}
   <meta name="twitter:site" content="@{{app.author_twitter}}" />
   <meta name="twitter:title" content="{{pageTitle}}" />
   <meta name="twitter:description" content="{% if pageDescription %}{{pageDescription}}{% else %}{{app.site_description}}{% endif %}" />
@@ -89,8 +99,8 @@
   <link rel=stylesheet type=text/css href="{{ request.url_for('static', path='css/jquery.dropdown.css') }}">
   <link rel=stylesheet type=text/css href="{{ request.url_for('static', path='css/medium-editor-insert-plugin.min.css') }}">
   {%- endif %}
-  <link rel=stylesheet type=text/css href="{{ request.url_for('static', path='css/style.css') }}">
-  <link rel="preload" href="{{ request.url_for('static', path='js/client.js') }}" as="script">
+  <link rel=stylesheet type=text/css href="{{ request.url_for('static', path='css/style.css') }}?v={{ asset_version('css/style.css') }}">
+  <link rel="preload" href="{{ request.url_for('static', path='js/client.js') }}?v={{ asset_version('js/client.js') }}" as="script">
   <!-- MathJax is lazy-loaded only when math content is detected -->
   {%- if freeze==0 -%}
   <script src="{{ request.url_for('static', path='js/vendor/jquery-3.7.1.min.js') }}"> </script>
@@ -375,7 +385,7 @@
         </div>
       </div>
     </footer>
-    <script src="{{ request.url_for('static', path='js/client.js') }}"></script>
+    <script src="{{ request.url_for('static', path='js/client.js') }}?v={{ asset_version('js/client.js') }}"></script>
   </div>
 </body>
 </html>

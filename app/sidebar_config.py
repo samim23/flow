@@ -42,6 +42,12 @@ SIDEBAR_POPULAR_POOL = 24
 # Max tags to include per post in sidebar
 SIDEBAR_MAX_TAGS = 2
 
+# Posts with this tag appear in the sidebar "Featured" tab and the mobile strip
+FEATURED_TAG = 'Featured'
+
+# Max featured posts embedded in the page (JS orders and picks from these)
+SIDEBAR_FEATURED_POOL = 200
+
 
 @dataclass
 class SidebarConfig:
@@ -213,6 +219,40 @@ def filter_popular_posts(
         })
         seen_paths.add(path)
     
+    return result
+
+
+def get_featured_posts(content_manager, limit: int = SIDEBAR_FEATURED_POOL) -> List[dict]:
+    """
+    Public posts tagged FEATURED_TAG, newest first, with a cover image.
+
+    The cover is the post's `image` frontmatter field if set, otherwise the
+    first image in the post body. The client decides ordering and how many to show.
+    """
+    from app.utils import extract_all_images
+
+    result = []
+    for page in content_manager.get_pages_by_status("public"):
+        tags = page.metadata.tags or []
+        if not any(str(t).lower() == FEATURED_TAG.lower() for t in tags):
+            continue
+
+        image = page.metadata.image
+        if not image:
+            images = extract_all_images(page.html or "")
+            image = images[0] if images else None
+
+        display_tags = [t for t in tags if str(t).lower() != FEATURED_TAG.lower()][:SIDEBAR_MAX_TAGS]
+        result.append({
+            "path": page.path,
+            "title": page.metadata.title or page.path,
+            "date": page.metadata.date.isoformat(),
+            "image": image,
+            "tags": display_tags,
+        })
+        if len(result) >= limit:
+            break
+
     return result
 
 

@@ -32,7 +32,7 @@ That's why I built Flow - a minimalist intelligent blogging engine that gets out
 - 🎨 **Customizable**: Easy to modify templates and styling
 - 📊 **Deep Analytics**: Matomo integration with dashboard, experiments, and goal tracking
 - 🤖 **AI Content Agent**: Framework for AI-assisted content optimization with persistent world model
-- 🎲 **Smart Sidebar**: Welcome back message, popular posts (with editorial control), random post discovery
+- 🎲 **Smart Sidebar**: Featured posts (via the `Featured` tag), popular posts (with editorial control), random post discovery
 
 ## Installation
 
@@ -486,7 +486,7 @@ Execute based on current data from the analytics APIs.
 
 The homepage includes an optional sidebar with:
 
-- **Welcome Back**: Returns visitors see "Welcome back! X new posts since [date]" with a subscribe CTA
+- **Featured Posts**: Posts tagged `Featured`, shown as the default sidebar tab on wide screens and as a swipeable strip above the feed on smaller ones. Up to two featured posts from the last 30 days lead; the rest are shuffled per visit, gently tilted toward newer posts (a year-old post is picked about half as often as a new one, and older posts never drop below about a third). The cover is the post's `image` frontmatter field, or its first image.
 - **Popular Posts**: Top posts from the last 30 days (from Matomo analytics)
 - **Random Post**: Dice icon in the header for serendipitous discovery
 

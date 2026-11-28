@@ -1,0 +1,9 @@
+# Overrides the 1-year rule in the site root .htaccess for CSS/JS only.
+# Pages link these with ?v=<hash>, but pages built before that link them bare,
+# so keep them short-lived: after a day the browser revalidates (304 if unchanged).
+<IfModule mod_expires.c>
+    ExpiresByType text/css "access plus 1 day"
+    ExpiresByType text/javascript "access plus 1 day"
+    ExpiresByType application/javascript "access plus 1 day"
+    ExpiresByType application/x-javascript "access plus 1 day"
+</IfModule>

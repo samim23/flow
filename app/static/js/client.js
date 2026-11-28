@@ -1292,13 +1292,14 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ============================================
-// Sidebar: Welcome Message + Random Post + Popular
+// Sidebar: Random Post + Featured + Popular
 // ============================================
 
 function initSidebar() {
-	initWelcomeMessage();
 	initRandomPost();
-	initTipForm();
+	initTipLink();
+	initNewsletterForm();
+	initFeatured();
 	
 	// Check which mode we're in
 	const popularDataEl = document.getElementById('popular-posts-data');
@@ -1325,26 +1326,11 @@ function initPopularFromPool() {
 	try {
 		const pool = JSON.parse(dataEl.textContent);
 		if (!pool || pool.length === 0) {
-			document.getElementById('sidebar-popular')?.remove();
+			removePopularSection();
 			return;
 		}
 		
-		// Shuffle the pool
-		const shuffled = shuffleArray([...pool]);
-		
-		// Take first 12 (SIDEBAR_POPULAR_LIMIT)
-		const selected = shuffled.slice(0, 12);
-		
-		// Render
-		listEl.innerHTML = selected.map(post => {
-			const title = escapeHtml(truncateText(post.title || post.path, 55));
-			const tagsHtml = post.tags && post.tags.length > 0
-				? `<span class="sidebar-tags">${post.tags.slice(0, 2).map(tag => 
-					`<a href="/tag/${encodeURIComponent(tag)}/">#${escapeHtml(tag)}</a>`
-				).join(' ')}</span>`
-				: '';
-			return `<li><a href="/p/${post.path}/">${title}</a>${tagsHtml}</li>`;
-		}).join('');
+		renderPopularList(listEl, pool);
 		
 		// Now apply mobile sidebar logic
 		initMobileSidebar();
@@ -1361,6 +1347,16 @@ function shuffleArray(array) {
 		[array[i], array[j]] = [array[j], array[i]];
 	}
 	return array;
+}
+
+// Popular is a ranking: pinned posts first, then by pageviews, as the server orders them
+const POPULAR_COUNT = 10;
+
+function renderPopularList(listEl, posts) {
+	listEl.innerHTML = posts.slice(0, POPULAR_COUNT).map(post => {
+		const title = escapeHtml(truncateText(post.title || post.path, 70));
+		return `<li><a href="/p/${post.path}/">${title}</a></li>`;
+	}).join('');
 }
 
 // Truncate text to max length
@@ -1465,41 +1461,6 @@ function limitPopularPosts(sidebar) {
 	setTimeout(() => observer.disconnect(), 5000);
 }
 
-// Welcome message - simple version (no posts.json fetch)
-function initWelcomeMessage() {
-	const welcomeEl = document.getElementById('sidebar-welcome');
-	if (!welcomeEl) return;
-	
-	const STORAGE_KEY = 'samim_last_visit';
-	const now = new Date();
-	const lastVisitStr = localStorage.getItem(STORAGE_KEY);
-	
-	if (!lastVisitStr) {
-		// First visit - store timestamp, don't show welcome
-		localStorage.setItem(STORAGE_KEY, now.toISOString());
-		return;
-	}
-	
-	// Return visitor - just show welcome, no post count
-	const welcomeText = welcomeEl.querySelector('.welcome-text');
-	const newPostsEl = welcomeEl.querySelector('.welcome-new-posts');
-	
-	if (welcomeText) {
-		welcomeText.textContent = 'Welcome back!';
-	}
-	
-	// Hide the new posts element (feature removed for performance)
-	if (newPostsEl) {
-		newPostsEl.style.display = 'none';
-	}
-	
-	// Show the welcome section
-	welcomeEl.style.display = 'block';
-	
-	// Update last visit timestamp
-	localStorage.setItem(STORAGE_KEY, now.toISOString());
-}
-
 // Random post button - uses lightweight posts-urls.json with caching
 let cachedPostUrls = null;
 
@@ -1556,82 +1517,268 @@ function initPopularDev() {
 		.then(r => r.ok ? r.json() : null)
 		.then(data => {
 			if (!data || !data.posts || data.posts.length === 0) {
-				// No data - hide the section
-				const popularSection = document.getElementById('sidebar-popular');
-				if (popularSection) popularSection.style.display = 'none';
+				removePopularSection();
 				return;
 			}
 			
-			// Shuffle and take 12 for variety
-			const shuffled = shuffleArray([...data.posts]);
-			const selected = shuffled.slice(0, 12);
-			
-			// Render the posts with tags
-			dynamicList.innerHTML = selected.map(post => {
-				const title = escapeHtml(truncateText(post.title || post.path, 55));
-				const tagsHtml = post.tags && post.tags.length > 0
-					? `<span class="sidebar-tags">${post.tags.slice(0, 2).map(tag => 
-						`<a href="/tag/${encodeURIComponent(tag)}/">#${escapeHtml(tag)}</a>`
-					).join(' ')}</span>`
-					: '';
-				return `<li><a href="/p/${post.path}/">${title}</a>${tagsHtml}</li>`;
-			}).join('');
+			renderPopularList(dynamicList, data.posts);
 			
 			// Now that posts are loaded, apply mobile sidebar logic
 			initMobileSidebar();
 		})
 		.catch(e => {
 			console.warn('Could not load popular posts:', e);
-			const popularSection = document.getElementById('sidebar-popular');
-			if (popularSection) popularSection.style.display = 'none';
+			removePopularSection();
 		});
+}
+
+// ============================================
+// Featured posts: sidebar tab (wide screens) + swipe strip (small screens)
+// ============================================
+
+// The newest featured posts from the last FEATURED_RECENT_DAYS lead (at most
+// FEATURED_RECENT_MAX of them); everything else is shuffled per visit, weighted
+// so a post's weight halves every FEATURED_HALF_LIFE_DAYS, never dropping below
+// FEATURED_MIN_WEIGHT (otherwise multi-year-old posts all but disappear).
+const FEATURED_RECENT_DAYS = 30;
+const FEATURED_RECENT_MAX = 2;
+const FEATURED_HALF_LIFE_DAYS = 365;
+const FEATURED_MIN_WEIGHT = 0.3;
+const FEATURED_SIDEBAR_COUNT = 8;
+const FEATURED_STRIP_COUNT = 10;
+
+function orderFeaturedPosts(pool) {
+	const DAY = 24 * 60 * 60 * 1000;
+	const now = Date.now();
+	const cutoff = now - FEATURED_RECENT_DAYS * DAY;
+	const isRecent = post => new Date(post.date).getTime() >= cutoff;
+	const lead = pool.filter(isRecent).slice(0, FEATURED_RECENT_MAX);
+	const rest = pool.filter(post => !lead.includes(post));
+	return [...lead, ...weightedShuffle(rest, post => {
+		const ageDays = Math.max(0, (now - new Date(post.date).getTime()) / DAY);
+		return Math.max(FEATURED_MIN_WEIGHT, Math.pow(0.5, ageDays / FEATURED_HALF_LIFE_DAYS));
+	})];
+}
+
+// Weighted random order (Efraimidis-Spirakis): higher weight, earlier on average
+function weightedShuffle(items, weightOf) {
+	return items
+		.map(item => ({ item, key: Math.pow(Math.random(), 1 / Math.max(weightOf(item), 1e-6)) }))
+		.sort((a, b) => b.key - a.key)
+		.map(entry => entry.item);
+}
+
+function featuredImageHtml(post) {
+	return post.image
+		? `<img src="${escapeHtml(post.image)}" alt="" loading="lazy">`
+		: '<span class="featured-placeholder"></span>';
+}
+
+function initFeatured() {
+	const dataEl = document.getElementById('featured-posts-data');
+	if (!dataEl) return;
+
+	let pool;
+	try {
+		pool = JSON.parse(dataEl.textContent) || [];
+	} catch (e) {
+		console.error('Failed to parse featured posts data:', e);
+		return;
+	}
+
+	if (pool.length === 0) {
+		document.getElementById('featured-strip')?.remove();
+		document.getElementById('sidebar-featured')?.remove();
+		collapseSidebarTabs();
+		return;
+	}
+
+	const ordered = orderFeaturedPosts(pool);
+	renderFeaturedSidebar(ordered.slice(0, FEATURED_SIDEBAR_COUNT));
+	renderFeaturedStrip(ordered.slice(0, FEATURED_STRIP_COUNT));
+	initSidebarTabs();
+}
+
+function renderFeaturedSidebar(posts) {
+	const listEl = document.getElementById('featured-list');
+	if (!listEl) return;
+
+	listEl.innerHTML = posts.map(post => {
+		const title = escapeHtml(truncateText(post.title || post.path, 60));
+		return `<li class="featured-item">
+			<a href="/p/${post.path}/">
+				<span class="featured-thumb">${featuredImageHtml(post)}</span>
+				<span class="featured-title">${title}</span>
+			</a>
+		</li>`;
+	}).join('');
+}
+
+function renderFeaturedStrip(posts) {
+	const trackEl = document.getElementById('featured-strip-track');
+	if (!trackEl) return;
+
+	trackEl.innerHTML = posts.map(post => {
+		const title = escapeHtml(truncateText(post.title || post.path, 70));
+		return `<a class="featured-card" href="/p/${post.path}/">
+			<span class="featured-card-image">${featuredImageHtml(post)}</span>
+			<span class="featured-card-title">${title}</span>
+		</a>`;
+	}).join('');
+}
+
+function initSidebarTabs() {
+	const tabs = document.querySelectorAll('#sidebar-lists .sidebar-tab');
+	tabs.forEach(tab => {
+		tab.addEventListener('click', () => {
+			tabs.forEach(t => {
+				const active = t === tab;
+				t.classList.toggle('active', active);
+				t.setAttribute('aria-selected', active ? 'true' : 'false');
+				const pane = document.getElementById(t.dataset.pane);
+				if (pane) pane.hidden = !active;
+			});
+		});
+	});
+}
+
+function removePopularSection() {
+	document.getElementById('sidebar-popular')?.remove();
+	collapseSidebarTabs();
+}
+
+// With only one list left there is nothing to switch between
+function collapseSidebarTabs() {
+	const lists = document.getElementById('sidebar-lists');
+	if (!lists || !lists.classList.contains('has-tabs')) return;
+	const panes = lists.querySelectorAll('.sidebar-pane');
+	if (panes.length > 1) return;
+
+	lists.querySelector('.sidebar-tabs')?.remove();
+	lists.classList.remove('has-tabs');
+	panes.forEach(pane => { pane.hidden = false; });
 }
 
 // Initialize sidebar on DOM ready
 document.addEventListener('DOMContentLoaded', initSidebar);
 
 // ============================================
-// Got a Tip? Form
+// Got a tip? link
 // ============================================
-function initTipForm() {
-	const textarea = document.getElementById('tip-textarea');
-	const submitBtn = document.getElementById('tip-submit');
-	const tipForm = document.getElementById('tip-form');
-	const tipThanks = document.getElementById('tip-thanks');
-	
-	if (!textarea || !submitBtn) return;
-	
-	// Show/hide submit button based on text content
-	textarea.addEventListener('input', () => {
-		const hasText = textarea.value.trim().length > 0;
-		submitBtn.style.display = hasText ? 'block' : 'none';
-	});
-	
-	// Handle form submission
-	submitBtn.addEventListener('click', () => {
-		const tipText = textarea.value.trim();
-		if (!tipText) return;
-		
-		// Create mailto link with pre-filled content (email obfuscated to deter scrapers)
+function initTipLink() {
+	const link = document.getElementById('tip-link');
+	if (!link) return;
+
+	// Address is assembled on click to deter scrapers
+	link.addEventListener('click', (e) => {
+		e.preventDefault();
+		const address = ['tip', 'samim', 'io'].join('@').replace('@io', '.io');
 		const subject = encodeURIComponent('Tip for samim.io');
-		const body = encodeURIComponent(tipText);
-		const e = ['tip', 'samim', 'io'].join('@').replace('@io', '.io');
-		const mailtoUrl = `mailto:${e}?subject=${subject}&body=${body}`;
-		
-		// Open email client
-		window.location.href = mailtoUrl;
-		
-		// Show thank you message
-		tipForm.style.display = 'none';
-		tipThanks.style.display = 'flex';
-		
-		// Optional: Reset after some time so user can send another tip
-		setTimeout(() => {
-			textarea.value = '';
-			submitBtn.style.display = 'none';
-			tipForm.style.display = 'flex';
-			tipThanks.style.display = 'none';
-		}, 5000);
+		window.location.href = `mailto:${address}?subject=${subject}`;
+	});
+}
+
+// ============================================
+// Newsletter signup (Mailchimp)
+// ============================================
+// Rendered client-side so it can appear on already-built post pages without regenerating them.
+// Both values come from Mailchimp's embedded form code: the <form action> URL and the
+// name of the hidden anti-bot input (b_<u>_<id>).
+const NEWSLETTER_FORM_ACTION = 'https://samim.us8.list-manage.com/subscribe/post?u=14d878e834dbbc4fa8bb8f1c7&id=3098b8e7bc&f_id=00a2c5e2f0';
+const NEWSLETTER_FORM_HONEYPOT = 'b_14d878e834dbbc4fa8bb8f1c7_3098b8e7bc';
+
+function newsletterHtml() {
+	return `
+		<h4 class="newsletter-label">Newsletter</h4>
+		<p class="newsletter-pitch">No noise. Just signal. The best of samim, sent occasionally.</p>
+		<form class="newsletter-form" action="${NEWSLETTER_FORM_ACTION}" method="post" target="_blank">
+			<input type="email" name="EMAIL" class="newsletter-email" placeholder="Your email" autocomplete="email" aria-label="Email address" required>
+			<div class="newsletter-honeypot" aria-hidden="true">
+				<input type="text" name="${NEWSLETTER_FORM_HONEYPOT}" tabindex="-1" value="">
+			</div>
+			<button type="submit" class="newsletter-submit">Subscribe</button>
+		</form>
+		<p class="newsletter-status" role="status" hidden></p>
+	`;
+}
+
+// Homepage sidebar has a [data-newsletter] slot; post pages get a box above "More in #tags"
+function initNewsletterForm() {
+	const discovery = document.getElementById('content-discovery');
+	if (discovery) {
+		const section = document.createElement('section');
+		section.className = 'post-newsletter';
+		section.setAttribute('data-newsletter', '');
+		discovery.before(section);
+	}
+
+	document.querySelectorAll('[data-newsletter]').forEach(container => {
+		container.innerHTML = newsletterHtml();
+		wireNewsletterForm(container);
+	});
+}
+
+// Submits through Mailchimp's JSONP endpoint so visitors stay on the page.
+// If that fails, the form is submitted normally and opens Mailchimp's page.
+function wireNewsletterForm(container) {
+	const form = container.querySelector('.newsletter-form');
+	const statusEl = container.querySelector('.newsletter-status');
+	if (!form || !statusEl) return;
+
+	const emailInput = form.querySelector('input[name="EMAIL"]');
+	const submitBtn = form.querySelector('button[type="submit"]');
+
+	const showStatus = (message, isError) => {
+		statusEl.textContent = message;
+		statusEl.classList.toggle('is-error', isError);
+		statusEl.hidden = false;
+	};
+
+	form.addEventListener('submit', (e) => {
+		e.preventDefault();
+		const email = emailInput.value.trim();
+		if (!email || !emailInput.checkValidity()) {
+			showStatus('Please enter a valid email address.', true);
+			return;
+		}
+
+		const params = new URLSearchParams(new FormData(form));
+		const callbackName = `mcCallback_${Date.now()}`;
+		params.set('c', callbackName);
+		const url = `${form.action.replace('/subscribe/post?', '/subscribe/post-json?')}&${params}`;
+
+		const script = document.createElement('script');
+		const cleanup = () => {
+			clearTimeout(timeout);
+			delete window[callbackName];
+			script.remove();
+			submitBtn.disabled = false;
+		};
+		const fallback = () => {
+			cleanup();
+			form.submit();
+		};
+		const timeout = setTimeout(fallback, 8000);
+
+		window[callbackName] = (response) => {
+			cleanup();
+			if (response && response.result === 'success') {
+				form.hidden = true;
+				showStatus('Almost done: check your inbox to confirm.', false);
+				return;
+			}
+			// Mailchimp messages may contain HTML and an "0 - " style prefix
+			const tmp = document.createElement('div');
+			tmp.innerHTML = (response && response.msg) || '';
+			const message = (tmp.textContent || 'Something went wrong. Please try again.').replace(/^\d+\s*-\s*/, '');
+			showStatus(message, true);
+		};
+
+		script.src = url;
+		script.onerror = fallback;
+		submitBtn.disabled = true;
+		statusEl.hidden = true;
+		document.body.appendChild(script);
 	});
 }
 

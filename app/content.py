@@ -105,6 +105,7 @@ class PageMetadata(BaseModel):
     link: Optional[str] = "/"
     render_as_markdown: bool = False
     custom_css_class: Optional[str] = None
+    image: Optional[str] = None
 
     @validator("date", pre=True, always=True)
     def validate_date(cls, value):

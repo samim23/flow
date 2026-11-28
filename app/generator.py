@@ -272,10 +272,11 @@ class StaticSiteGenerator:
         )
         
         # Add custom Jinja filters for SEO and image handling
-        from app.utils import extract_all_images, get_content_stats
+        from app.utils import extract_all_images, get_content_stats, asset_version
         site_url = settings.site_url if settings else ""
         self.env.filters['extract_images'] = lambda html: extract_all_images(html, site_url)
         self.env.filters['content_stats'] = get_content_stats
+        self.env.globals['asset_version'] = lambda rel_path: asset_version(self.static_dir, rel_path)
         
         self.mock_request = MockRequest(settings) if settings else None
         self._template_cache = {}
@@ -346,6 +347,15 @@ class StaticSiteGenerator:
         if isinstance(x, datetime):
             return x.isoformat()
         raise TypeError(f"Object of type {type(x)} is not JSON serializable")
+
+    @staticmethod
+    def _metadata_for_hash(metadata) -> dict:
+        """Metadata as hashed for change detection. Optional fields added later
+        are left out while unset, so adding a field doesn't invalidate every page."""
+        data = metadata.dict()
+        if data.get("image") is None:
+            data.pop("image", None)
+        return data
         
     def get_template_context(self, additional_context: Dict[str, Any] = None) -> Dict[str, Any]:
         """Get base template context"""
@@ -482,7 +492,7 @@ class StaticSiteGenerator:
                 "path": page.path,
                 "title": page.metadata.title,
                 "content": page.content,
-                "metadata": page.metadata.dict()
+                "metadata": self._metadata_for_hash(page.metadata)
             }, sort_keys=True, default=self._datetime_handler).encode()).hexdigest()
             
             if cache_key in self.cache and self.cache.get(cache_key) == content_hash:
@@ -610,7 +620,7 @@ class StaticSiteGenerator:
                     "pages": [
                         {
                             "path": p.path,
-                            "metadata": p.metadata.dict(),
+                            "metadata": self._metadata_for_hash(p.metadata),
                             "content": p.content,
                             "html": p.html,
                         }
@@ -657,13 +667,17 @@ class StaticSiteGenerator:
             # Get popular posts for sidebar (from analytics if available)
             popular_posts = self._get_popular_posts_for_sidebar()
             
+            from app.sidebar_config import get_featured_posts
+            featured_posts = get_featured_posts(self.content_manager)
+            
             context = self.get_template_context({
                 "pages": first_page,
                 "current_number": paginator.total_pages - 1,
                 "total_num": paginator.total_pages - 1,
                 "freeze": 1,
                 "pageTitle": self.settings.site_name,
-                "popular_posts": popular_posts
+                "popular_posts": popular_posts,
+                "featured_posts": featured_posts
             })
             
             await self.generate_page("index.html", self.output_dir / "index.html", context)
@@ -758,7 +772,7 @@ class StaticSiteGenerator:
                     "path": page.path,
                     "title": page.metadata.title,
                     "content": page.content,
-                    "metadata": page.metadata.dict()
+                    "metadata": self._metadata_for_hash(page.metadata)
                 }, sort_keys=True, default=self._datetime_handler).encode()).hexdigest()
                 
                 if cache_key not in self.cache or self.cache.get(cache_key) != content_hash:
@@ -1137,7 +1151,7 @@ class StaticSiteGenerator:
                     "path": page.path,
                     "title": page.metadata.title,
                     "content": page.content,
-                    "metadata": page.metadata.dict()
+                    "metadata": self._metadata_for_hash(page.metadata)
                 }, sort_keys=True, default=self._datetime_handler).encode()).hexdigest()
                 
                 if cache_key not in self.cache or self.cache.get(cache_key) != content_hash:
