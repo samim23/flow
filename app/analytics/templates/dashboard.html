@@ -124,7 +124,7 @@ MATOMO_TOKEN=your_auth_token</pre>
         {% for goal in goals %}
         <div class="goal-card {{ goal.status }} priority-{{ goal.priority }}">
           <div class="goal-header">
-            <span class="goal-priority {{ goal.priority }}">{{ goal.priority }}</span>
+            <span class="goal-status {{ goal.status }}">{{ goal.status|replace('_', ' ') }}</span>
             <span class="goal-title">{{ goal.title }}</span>
           </div>
           <div class="goal-progress">
@@ -135,8 +135,12 @@ MATOMO_TOKEN=your_auth_token</pre>
           </div>
           <div class="goal-meta">
             <span class="goal-metric">{{ goal.target_metric }}</span>
-            {% if goal.days_remaining >= 0 %}
+            {% if goal.status == 'in_progress' and goal.days_remaining >= 0 %}
             <span class="goal-deadline">{{ goal.days_remaining }} days left</span>
+            {% elif goal.status == 'in_progress' and goal.days_remaining < 0 %}
+            <span class="goal-deadline overdue">{{ -goal.days_remaining }} days overdue</span>
+            {% elif goal.deadline %}
+            <span class="goal-deadline">ended {{ goal.deadline.strftime('%Y-%m-%d') }}</span>
             {% endif %}
           </div>
         </div>
@@ -1409,6 +1413,40 @@ MATOMO_TOKEN=your_auth_token</pre>
 
 .exp-status.cancelled {
   background: #ffebee;
+  color: #c62828;
+}
+
+.goal-status {
+  font-size: 0.75em;
+  padding: 2px 8px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  font-weight: bold;
+}
+
+.goal-status.in_progress {
+  background: #e8f5e9;
+  color: #2e7d32;
+}
+
+.goal-status.achieved {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+
+.goal-status.missed,
+.goal-status.cancelled {
+  background: #ffebee;
+  color: #c62828;
+}
+
+.goal-card.missed,
+.goal-card.cancelled {
+  border-left-color: #f44336;
+  opacity: 0.8;
+}
+
+.goal-deadline.overdue {
   color: #c62828;
 }
 
