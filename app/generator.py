@@ -670,7 +670,9 @@ class StaticSiteGenerator:
             popular_posts = self._get_popular_posts_for_sidebar()
             
             from app.sidebar_config import get_featured_posts
-            featured_posts = get_featured_posts(self.content_manager)
+            featured_posts = get_featured_posts(
+                self.content_manager, thumb_mirror_dir=self.output_dir / "static" / "thumbs"
+            )
             
             context = self.get_template_context({
                 "pages": first_page,

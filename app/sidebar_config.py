@@ -222,14 +222,17 @@ def filter_popular_posts(
     return result
 
 
-def get_featured_posts(content_manager, limit: int = SIDEBAR_FEATURED_POOL) -> List[dict]:
+def get_featured_posts(content_manager, limit: int = SIDEBAR_FEATURED_POOL, thumb_mirror_dir=None) -> List[dict]:
     """
     Public posts tagged FEATURED_TAG, newest first, with a cover image.
 
     The cover is the post's `image` frontmatter field if set, otherwise the
-    first image in the post body. The client decides ordering and how many to show.
+    first image in the post body. `thumb` is a small cached WebP of it (None for
+    external images); thumb_mirror_dir also copies thumbnails into a build dir.
+    The client decides ordering and how many to show.
     """
     from app.utils import extract_all_images
+    from app.thumbnails import thumbnail_url
 
     result = []
     for page in content_manager.get_pages_by_status("public"):
@@ -248,6 +251,7 @@ def get_featured_posts(content_manager, limit: int = SIDEBAR_FEATURED_POOL) -> L
             "title": page.metadata.title or page.path,
             "date": page.metadata.date.isoformat(),
             "image": image,
+            "thumb": thumbnail_url(image, thumb_mirror_dir) if image else None,
             "tags": display_tags,
         })
         if len(result) >= limit:

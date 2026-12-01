@@ -12,6 +12,7 @@ pages/
 .history/
 content/p/
 app/static/log.json
+app/static/thumbs/
 *.rdb
 
 # Analytics data (user-specific experiments, goals, and agent logs)

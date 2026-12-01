@@ -1569,9 +1569,12 @@ function weightedShuffle(items, weightOf) {
 }
 
 function featuredImageHtml(post) {
-	return post.image
-		? `<img src="${escapeHtml(post.image)}" alt="" loading="lazy">`
-		: '<span class="featured-placeholder"></span>';
+	if (!post.image) return '<span class="featured-placeholder"></span>';
+	// Prefer the small generated thumbnail; fall back to the original if it 404s
+	if (post.thumb) {
+		return `<img src="${escapeHtml(post.thumb)}" data-fallback="${escapeHtml(post.image)}" alt="" loading="lazy" decoding="async" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;delete this.dataset.fallback}">`;
+	}
+	return `<img src="${escapeHtml(post.image)}" alt="" loading="lazy" decoding="async">`;
 }
 
 function initFeatured() {
