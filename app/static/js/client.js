@@ -1354,7 +1354,7 @@ const POPULAR_COUNT = 10;
 
 function renderPopularList(listEl, posts) {
 	listEl.innerHTML = posts.slice(0, POPULAR_COUNT).map(post => {
-		const title = escapeHtml(truncateText(post.title || post.path, 70));
+		const title = escapeHtml(post.title || post.path);
 		return `<li><a href="/p/${post.path}/">${title}</a></li>`;
 	}).join('');
 }
@@ -1604,7 +1604,7 @@ function renderFeaturedSidebar(posts) {
 	if (!listEl) return;
 
 	listEl.innerHTML = posts.map(post => {
-		const title = escapeHtml(truncateText(post.title || post.path, 60));
+		const title = escapeHtml(post.title || post.path);
 		return `<li class="featured-item">
 			<a href="/p/${post.path}/">
 				<span class="featured-thumb">${featuredImageHtml(post)}</span>
@@ -1619,7 +1619,7 @@ function renderFeaturedStrip(posts) {
 	if (!trackEl) return;
 
 	trackEl.innerHTML = posts.map(post => {
-		const title = escapeHtml(truncateText(post.title || post.path, 70));
+		const title = escapeHtml(post.title || post.path);
 		return `<a class="featured-card" href="/p/${post.path}/">
 			<span class="featured-card-image">${featuredImageHtml(post)}</span>
 			<span class="featured-card-title">${title}</span>
