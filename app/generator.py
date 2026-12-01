@@ -13,7 +13,7 @@ import math
 from datetime import datetime
 from app.utils import (
     clean_content, extract_first_image, get_image_mime_type, Paginator,
-    build_tag_timeline, build_tag_timeline_posts,
+    build_tag_timeline, build_tag_timeline_posts, page_description,
 )
 from app.cache import get_cache, SQLiteCache
 import logging
@@ -353,8 +353,9 @@ class StaticSiteGenerator:
         """Metadata as hashed for change detection. Optional fields added later
         are left out while unset, so adding a field doesn't invalidate every page."""
         data = metadata.dict()
-        if data.get("image") is None:
-            data.pop("image", None)
+        for key in ("image", "description"):
+            if data.get(key) is None:
+                data.pop(key, None)
         return data
         
     def get_template_context(self, additional_context: Dict[str, Any] = None) -> Dict[str, Any]:
@@ -503,7 +504,8 @@ class StaticSiteGenerator:
             # Generate page if cache invalid or file missing
             context = {
                 "page": page,
-                "pageTitle": f"{page.metadata.title} - {self.settings.site_name}"
+                "pageTitle": f"{page.metadata.title} - {self.settings.site_name}",
+                "pageDescription": page_description(page),
             }
             await self.generate_page("page.html", output_file, context)
 

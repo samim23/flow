@@ -21,7 +21,7 @@ import re
 from app.settings import settings
 from app.utils import (
     clean_content, extract_first_image, get_image_mime_type, Paginator, convert_to_webp,
-    build_tag_timeline, build_tag_timeline_posts,
+    build_tag_timeline, build_tag_timeline_posts, page_description,
 )
 
 # Configure logging
@@ -179,6 +179,7 @@ async def page(request: Request, path: str):
     
     context = {
         "pageTitle": f"{page.metadata.title} - {settings.site_name}",
+        "pageDescription": page_description(page),
         "page": page
     }
     

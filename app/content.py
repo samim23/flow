@@ -106,6 +106,7 @@ class PageMetadata(BaseModel):
     render_as_markdown: bool = False
     custom_css_class: Optional[str] = None
     image: Optional[str] = None
+    description: Optional[str] = None  # og/twitter/meta description; falls back to an excerpt
 
     @validator("date", pre=True, always=True)
     def validate_date(cls, value):

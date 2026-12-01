@@ -100,6 +100,35 @@ def get_image_mime_type(url: str) -> str:
         return 'image/jpeg'  # Default to JPEG
 
 
+def page_description(page, max_len: int = 200) -> str:
+    """Description for <meta name="description"> and og/twitter cards.
+
+    Uses the post's `description` frontmatter if set, otherwise the first
+    paragraph of real prose (skipping figures, captions and hashtag lines),
+    cut at a word boundary. Returns "" when nothing usable is found, so the
+    template falls back to the site description.
+    """
+    import html as html_lib
+
+    explicit = getattr(page.metadata, "description", None)
+    if explicit:
+        return explicit.strip()
+
+    body = page.html or ""
+    body = re.sub(r"(?is)<(style|script|svg|figure|figcaption|table|pre)\b.*?</\1>", " ", body)
+    for para in re.findall(r"(?is)<p\b[^>]*>(.*?)</p>", body):
+        text = html_lib.unescape(re.sub(r"<[^>]+>", " ", para))
+        text = re.sub(r"\s+", " ", text).strip()
+        text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+        if len(text) < 60 or text.startswith("#"):
+            continue
+        if len(text) > max_len:
+            cut = text[:max_len].rsplit(" ", 1)[0].rstrip(",;:.-–— ")
+            text = cut + "…"
+        return text
+    return ""
+
+
 def extract_all_images(html: str, site_url: str = "") -> list:
     """Extract all image URLs from HTML content
     
