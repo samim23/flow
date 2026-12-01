@@ -61,6 +61,20 @@ def add_image_loading_hints(html: str) -> str:
     return re.sub(r'<img\s[^>]*>', add_loading_attr, html, flags=re.IGNORECASE)
 
 
+def deprioritize_images(html: str) -> str:
+    """
+    Turn a post's high-priority first image back into a lazy one.
+
+    Each post's HTML marks its first image eager/high for LCP. In a feed that
+    holds many posts, only the first few should keep that, otherwise every post's
+    cover competes for bandwidth on first load.
+    """
+    if not html or 'fetchpriority' not in html:
+        return html
+    html = re.sub(r'\s*fetchpriority=["\']high["\']', '', html, flags=re.IGNORECASE)
+    return re.sub(r'loading=["\']eager["\']', 'loading="lazy"', html, flags=re.IGNORECASE)
+
+
 # Keep old function name as alias for backwards compatibility
 add_lazy_loading = add_image_loading_hints
 

@@ -22,7 +22,8 @@
         </div>
         {%- if page.html -%}
         <div class="e-content content_main{% if page.meta.custom_css_class %} {{ page.meta.custom_css_class }}{% endif %}">
-          {{ page.html|safe }}
+          {#- Only the first posts keep their eager, high-priority cover image -#}
+          {%- if loop.index <= 2 %}{{ page.html|safe }}{% else %}{{ page.html|deprioritize_images|safe }}{% endif %}
         </div>
         {%- endif -%}
         <div class="content_divider"></div>

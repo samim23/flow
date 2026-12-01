@@ -1568,13 +1568,19 @@ function weightedShuffle(items, weightOf) {
 		.map(entry => entry.item);
 }
 
-function featuredImageHtml(post) {
+// Sidebar column is shown from this width; below it the featured strip is used (see style.css)
+const FEATURED_SIDEBAR_MQ = '(min-width: 1420px)';
+const FEATURED_STRIP_EAGER = 2;
+
+// eager: visible on first paint, so skip lazy-loading and ask for it early
+function featuredImageHtml(post, eager = false) {
 	if (!post.image) return '<span class="featured-placeholder"></span>';
+	const loading = eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
 	// Prefer the small generated thumbnail; fall back to the original if it 404s
 	if (post.thumb) {
-		return `<img src="${escapeHtml(post.thumb)}" data-fallback="${escapeHtml(post.image)}" alt="" loading="lazy" decoding="async" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;delete this.dataset.fallback}">`;
+		return `<img src="${escapeHtml(post.thumb)}" data-fallback="${escapeHtml(post.image)}" alt="" ${loading} decoding="async" onerror="if(this.dataset.fallback){this.src=this.dataset.fallback;delete this.dataset.fallback}">`;
 	}
-	return `<img src="${escapeHtml(post.image)}" alt="" loading="lazy" decoding="async">`;
+	return `<img src="${escapeHtml(post.image)}" alt="" ${loading} decoding="async">`;
 }
 
 function initFeatured() {
@@ -1606,11 +1612,12 @@ function renderFeaturedSidebar(posts) {
 	const listEl = document.getElementById('featured-list');
 	if (!listEl) return;
 
+	const visible = window.matchMedia(FEATURED_SIDEBAR_MQ).matches;
 	listEl.innerHTML = posts.map(post => {
 		const title = escapeHtml(post.title || post.path);
 		return `<li class="featured-item">
 			<a href="/p/${post.path}/">
-				<span class="featured-thumb">${featuredImageHtml(post)}</span>
+				<span class="featured-thumb">${featuredImageHtml(post, visible)}</span>
 				<span class="featured-title">${title}</span>
 			</a>
 		</li>`;
@@ -1621,10 +1628,11 @@ function renderFeaturedStrip(posts) {
 	const trackEl = document.getElementById('featured-strip-track');
 	if (!trackEl) return;
 
-	trackEl.innerHTML = posts.map(post => {
+	const visible = !window.matchMedia(FEATURED_SIDEBAR_MQ).matches;
+	trackEl.innerHTML = posts.map((post, i) => {
 		const title = escapeHtml(post.title || post.path);
 		return `<a class="featured-card" href="/p/${post.path}/">
-			<span class="featured-card-image">${featuredImageHtml(post)}</span>
+			<span class="featured-card-image">${featuredImageHtml(post, visible && i < FEATURED_STRIP_EAGER)}</span>
 			<span class="featured-card-title">${title}</span>
 		</a>`;
 	}).join('');

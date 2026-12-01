@@ -276,6 +276,8 @@ class StaticSiteGenerator:
         site_url = settings.site_url if settings else ""
         self.env.filters['extract_images'] = lambda html: extract_all_images(html, site_url)
         self.env.filters['content_stats'] = get_content_stats
+        from app.content import deprioritize_images
+        self.env.filters['deprioritize_images'] = deprioritize_images
         self.env.globals['asset_version'] = lambda rel_path: asset_version(self.static_dir, rel_path)
         
         self.mock_request = MockRequest(settings) if settings else None
