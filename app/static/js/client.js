@@ -1806,3 +1806,36 @@ function wireNewsletterForm(container) {
 }
 
 // Tip form is initialized via initSidebar()
+
+// ============================================
+// Prompt blocks: copy the original Markdown source
+// ============================================
+document.addEventListener('click', (event) => {
+	const button = event.target.closest('.prompt-copy');
+	if (!button) return;
+	const source = button.closest('.prompt-block')?.querySelector('.prompt-source');
+	if (!source) return;
+	const text = source.value;
+	const done = (label) => {
+		button.textContent = label;
+		clearTimeout(button._resetTimer);
+		button._resetTimer = setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+	};
+	const fallback = () => {
+		const temp = document.createElement('textarea');
+		temp.value = text;
+		temp.style.position = 'fixed';
+		temp.style.opacity = '0';
+		document.body.appendChild(temp);
+		temp.select();
+		let ok = false;
+		try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+		temp.remove();
+		done(ok ? 'Copied' : 'Copy failed');
+	};
+	if (navigator.clipboard && window.isSecureContext) {
+		navigator.clipboard.writeText(text).then(() => done('Copied'), fallback);
+	} else {
+		fallback();
+	}
+});

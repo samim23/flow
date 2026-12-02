@@ -4613,3 +4613,59 @@ flow-embed {
   }
  
 }
+
+/* Prompt blocks (```prompt fences): formatted text + copy button */
+.prompt-block {
+  margin: 1.7em 0;
+  border: 1px solid #e3e3e3;
+  border-left: 4px solid #2fbc5c;
+  border-radius: 6px;
+  background: #fafafa;
+}
+.prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 8px 18px;
+  border-bottom: 1px solid #ececec;
+}
+.prompt-label {
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #777;
+}
+.prompt-copy {
+  font: inherit;
+  font-size: 0.8em;
+  padding: 4px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+.prompt-copy:hover { border-color: #999; }
+.prompt-body {
+  padding: 4px 18px 10px;
+  font-size: 0.92em;
+  line-height: 1.6;
+}
+.prompt-body h1,
+.prompt-body h2,
+.prompt-body h3 {
+  font-size: 1.05em;
+  margin: 0.9em 0 0.5em;
+}
+.prompt-body ul,
+.prompt-body ol {
+  padding-left: 1.2em;
+}
+.prompt-body li { margin: 0.5em 0; }
+.prompt-body code {
+  font-size: 0.9em;
+  background: #eee;
+  padding: 1px 4px;
+  border-radius: 3px;
+}

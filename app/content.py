@@ -11,6 +11,7 @@ import asyncio
 import time
 import markdown2
 import re  # Add regex for pattern matching
+import html as html_lib
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 import threading
@@ -108,6 +109,41 @@ def preprocess_markdown(content: str) -> str:
     
     return content
 
+
+# ```prompt fenced blocks: shown as formatted text, with a Copy button that
+# copies the original Markdown source (see .prompt-block in style.css/client.js).
+PROMPT_FENCE = re.compile(r'^```prompt[ \t]*\n(.*?)\n```[ \t]*$', re.M | re.S)
+PROMPT_PLACEHOLDER = re.compile(r'(?:<p>)?PROMPTBLOCK(\d+)PLACEHOLDER(?:</p>)?')
+
+
+def extract_prompt_blocks(content: str):
+    """Swap ```prompt blocks for placeholders; return (content, sources)."""
+    sources: List[str] = []
+
+    def repl(match):
+        sources.append(match.group(1))
+        return f"\n\nPROMPTBLOCK{len(sources) - 1}PLACEHOLDER\n\n"
+
+    return PROMPT_FENCE.sub(repl, content), sources
+
+
+def render_prompt_block(source: str) -> str:
+    body = markdown2.markdown(source, extras=["fenced-code-blocks", "tables", "code-friendly"])
+    return (
+        '<div class="prompt-block">'
+        '<div class="prompt-head"><span class="prompt-label">Prompt</span>'
+        '<button type="button" class="prompt-copy">Copy</button></div>'
+        f'<div class="prompt-body">{body}</div>'
+        f'<textarea class="prompt-source" hidden readonly>{html_lib.escape(source)}</textarea>'
+        '</div>'
+    )
+
+
+def insert_prompt_blocks(html: str, sources: List[str]) -> str:
+    if not sources:
+        return html
+    return PROMPT_PLACEHOLDER.sub(lambda m: render_prompt_block(sources[int(m.group(1))]), html)
+
 class PageMetadata(BaseModel):
     title: str
     date: datetime
@@ -161,7 +197,8 @@ class Page(BaseModel):
             processed_html: str
             if metadata.render_as_markdown:
                 # Preprocess Markdown content to ensure underscores for emphasis work correctly
-                preprocessed_content = preprocess_markdown(post.content)
+                content_without_prompts, prompt_sources = extract_prompt_blocks(post.content)
+                preprocessed_content = preprocess_markdown(content_without_prompts)
                 
                 # Parse content as Markdown
                 # Configure markdown2 with specific extras for proper handling of Markdown syntax
@@ -178,6 +215,7 @@ class Page(BaseModel):
                 
                 # Process the content
                 processed_html = md_parser.convert(preprocessed_content)
+                processed_html = insert_prompt_blocks(processed_html, prompt_sources)
             else:
                 # Treat content as raw HTML
                 processed_html = post.content
